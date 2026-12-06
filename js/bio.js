@@ -25,8 +25,8 @@
   const CAZA = {
     mayor: ["Sus scrofa", "Cervus elaphus", "Capreolus capreolus", "Dama dama", "Capra pyrenaica", "Ovis aries", "Ovis orientalis", "Ammotragus lervia"],
     menor: ["Oryctolagus cuniculus", "Lepus granatensis", "Lepus europaeus", "Vulpes vulpes", "Alectoris rufa", "Coturnix coturnix", "Streptopelia turtur",
-      "Columba palumbus", "Columba livia", "Columba oenas", "Turdus philomelos", "Turdus iliacus", "Turdus viscivorus", "Turdus pilaris", "Turdus merula",
-      "Sturnus vulgaris", "Sturnus unicolor", "Scolopax rusticola", "Phasianus colchicus", "Pica pica", "Corvus corone", "Corvus monedula",
+      "Columba palumbus", "Columba livia", "Turdus philomelos", "Turdus iliacus", "Turdus viscivorus", "Turdus pilaris",
+      "Sturnus vulgaris", "Scolopax rusticola", "Phasianus colchicus", "Pica pica", "Corvus corone",
       "Anas platyrhynchos", "Anas crecca", "Anas acuta", "Mareca strepera", "Mareca penelope", "Anas strepera", "Anas penelope", "Spatula clypeata",
       "Anas clypeata", "Aythya ferina", "Aythya fuligula", "Netta rufina", "Fulica atra", "Gallinago gallinago", "Vanellus vanellus", "Larus michahellis"],
   };

@@ -2,7 +2,7 @@
 (function (root) {
   "use strict";
   const { Bio, Geo, Fuentes, Graficos: G } = root;
-  const VERSION = "1.0.0";
+  const VERSION = "1.0.5";
   const fmt = (x, d = 0) => (x == null ? "–" : Number(x).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d }));
   const pl = (n, uno, varios) => `${fmt(n)} ${n === 1 ? uno : varios}`;
   const lista = (a) => (a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1]);
@@ -112,8 +112,9 @@
       } else t += "En las cuadrículas de 1 km no consta ninguna especie de interés cinegético.";
       if (caz10.length) {
         const may = caz10.filter((o) => o.caza === "mayor"), men = caz10.filter((o) => o.caza === "menor");
-        t += ` A escala de 10 km figuran además ${lista([...may, ...men].slice(0, 10).map(nom))}${caz10.length > 10 ? ", entre otras" : ""}, cuya presencia en el coto es posible, aunque estas citas no permiten ubicarla con precisión.`;
+        t += ` A escala de 10 km ${caz10.length === 1 ? "figura" : "figuran"} además ${lista([...may, ...men].slice(0, 10).map(nom))}${caz10.length > 10 ? ", entre otras" : ""}, cuya presencia en el coto es posible, aunque estas citas no permiten ubicarla con precisión.`;
       }
+      if (caz1.concat(caz10).some((o) => o.c.startsWith("Ammotragus lervia"))) t += " El arruí es una especie exótica invasora, por lo que su caza se plantea como control poblacional y no como aprovechamiento.";
       p.push(t);
     }
     const prot = A.especies.filter((o) => o.cat);
