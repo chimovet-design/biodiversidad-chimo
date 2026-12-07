@@ -87,7 +87,7 @@
     const sub = amb.tipo === "coto"
       ? `${esc(amb.terminos_municipales.join(", "))} · ${esc(amb.provincia)} · ${fmt(amb.superficie_ha)} ha · caza ${esc((amb.aprovechamiento || "").toLowerCase())}`
       : `${esc(amb.provincia)} · ${fmt(amb.superficie_ha)} ha · ${amb.cotos_en_el_termino.length} cotos en el término`;
-    const fila = (o) => `<tr class="${o.cat ? "prot" : ""}"><td class="it">${esc(o.c)}</td><td>${esc(o.n || "")}</td><td>${esc(o.g)}</td><td>${esc(o.fa || "")}</td><td>${o.nreg || "–"}</td><td>${o.celdas.length || "–"}</td><td>${o.y0 || "–"}</td><td>${o.y1 || "–"}</td><td>${o.solo10 ? "10 km" : "1 km"}</td><td>${esc(o.cat || "")}${o.caza ? ` <b>${o.caza === "mayor" ? "Caza mayor" : "Caza menor"}</b>` : ""}${o.intro ? " <i>Introducida</i>" : ""}</td></tr>`;
+    const fila = (o) => `<tr class="${o.cat ? "prot" : ""}"><td class="it">${esc(o.c)}</td><td>${esc(o.n || "")}</td><td>${esc(o.g)}</td><td>${esc(o.fa || "")}</td><td>${o.nreg || "–"}</td><td>${o.celdas.length || "–"}</td><td>${o.y0 || "–"}</td><td>${o.y1 || "–"}</td><td>${o.solo10 ? "10 km" : "1 km"}</td><td>${esc(o.cat || (/vigilada/.test(o.otr || "") ? "Flora vigilada (CV)" : ""))}${o.caza ? ` <b>${o.caza === "mayor" ? "Caza mayor" : "Caza menor"}</b>` : ""}${o.intro ? " <i>Introducida</i>" : ""}</td></tr>`;
     const cabEsp = `<thead><tr><th>Especie</th><th>Nombre común</th><th>Grupo</th><th>Familia</th><th>Citas</th><th>Cuadr.</th><th>1.ª cita</th><th>Última</th><th>Escala</th><th>Protección / interés</th></tr></thead>`;
     const tabla = (arr, id) => `<div class="tabla-larga scroll"><table id="${id || ""}">${cabEsp}<tbody>${arr.map(fila).join("")}</tbody></table></div>`;
     const prot = A.especies.filter((o) => o.cat), caz = A.especies.filter((o) => o.caza), intro = A.especies.filter((o) => o.intro && !o.solo10);
@@ -207,7 +207,7 @@ El JSON tiene "schema": "biodiversidad-cv.report" y ya lo importa la función im
     switch (b.id) {
       case "bAjustes": {
         await Bio.cargarBase(); const I = Bio.indice();
-        $("#datosInfo").innerHTML = `${esc(I.fuente)} · <b>${esc(I.archivo)}</b>${I.publicado ? ` (publicado ${esc(I.publicado)})` : ""} · ${fmt(I.registros_usados)} registros útiles de ${fmt(I.registros_totales)} · ${fmt(I.especies)} especies.<br>Para actualizarlo cuando la Generalitat publique una versión nueva: <code>python tools/preparar_bdb.py</code> (ver README).`;
+        $("#datosInfo").innerHTML = `${esc(I.fuente)} · <b>${esc(I.archivo)}</b>${I.publicado ? ` (publicado ${esc(I.publicado)})` : ""} · ${fmt(I.registros_usados)} registros útiles de ${fmt(I.registros_totales)} · ${fmt(I.especies)} especies.<br>Para actualizarlo cuando la Generalitat publique una versión nueva: <code>python tools/preparar_bdb.py</code> (ver README).<br><b>Listados de protección:</b> ${esc(Bio.legal().detalle)}${Bio.legal().error && Bio.legal().fuente !== "hoja" ? ` <span style="color:#b3261e">(no se pudo leer la hoja de Drive: ${esc(Bio.legal().error)})</span>` : ""}.`;
         $("#dAjustes").showModal(); break;
       }
       case "bJSON": {

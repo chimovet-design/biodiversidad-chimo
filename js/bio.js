@@ -6,13 +6,67 @@
   /* ---------- datos ---------- */
   let INDICE = null, ESP = null;
   const FICH = {};
-  const V = "?v=2026.12";
+  const V = "?v=2026.12b";
   async function cargarBase() {
     if (INDICE) return;
     const [i, e] = await Promise.all([fetch("data/bdb/indice.json" + V).then((r) => r.json()), fetch("data/bdb/especies.json" + V).then((r) => r.json())]);
     INDICE = i;
     ESP = e.map(([c, a, g, f, k, cl, o, fa, intro, n, p, cat, otr], id) => ({ id, c, a, g, f: !!f, k, cl, o, fa, intro: !!intro, n, p, cat, otr }));
+    await aplicarListados();
   }
+
+  /* ---------- listados legales: hoja de Google Drive (si está compartida) o los incluidos en la app ---------- */
+  const HOJA = "1uC_9o5mIYmJftWByZLIaREHCm47W6_FulXcwuNNnYk4";
+  const URL_HOJA = `https://docs.google.com/spreadsheets/d/${HOJA}/gviz/tq?tqx=out:csv`;
+  let LEGAL = { fuente: "incluidos", detalle: "Listados incluidos en la aplicación (RD 139/2011 consolidado a 19-10-2026 y Orden 2/2022)" };
+  function csv(txt) {
+    const filas = []; let f = [], c = "", q = false;
+    for (let i = 0; i < txt.length; i++) {
+      const ch = txt[i];
+      if (q) { if (ch === '"') { if (txt[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ",") { f.push(c); c = ""; }
+      else if (ch === "\n" || ch === "\r") { if (ch === "\r" && txt[i + 1] === "\n") i++; f.push(c); filas.push(f); f = []; c = ""; }
+      else c += ch;
+    }
+    if (c || f.length) { f.push(c); filas.push(f); }
+    return filas;
+  }
+  function validar(txt) {
+    const F = csv(txt).filter((r) => r.some((x) => x.trim()));
+    const cab = (F[0] || []).map((x) => x.trim().toLowerCase());
+    const iE = cab.indexOf("especie"), iF = cab.indexOf("figuras"), iO = cab.indexOf("otras_notas");
+    if (iE < 0 || iF < 0) throw new Error("la hoja no tiene las columnas «especie» y «figuras»");
+    const filas = F.slice(1).filter((r) => (r[iE] || "").trim());
+    if (filas.length < 100) throw new Error(`la hoja solo tiene ${filas.length} filas`); // protección contra una hoja vaciada por error
+    return filas.map((r) => ({ e: r[iE].trim().toLowerCase(), f: (r[iF] || "").trim(), o: iO >= 0 ? (r[iO] || "").trim() : "" }));
+  }
+  async function aplicarListados() {
+    let filas = null, origen = null;
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 7000);
+      const r = await fetch(URL_HOJA, { signal: ctl.signal, cache: "no-store" }); clearTimeout(t);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const txt = await r.text();
+      filas = validar(txt); origen = "hoja";
+      try { localStorage.setItem("bio:legal", JSON.stringify({ t: Date.now(), txt })); } catch (e) { /* sin almacenamiento */ }
+    } catch (e) {
+      try { const c = JSON.parse(localStorage.getItem("bio:legal") || "null"); if (c) { filas = validar(c.txt); origen = "copia"; LEGAL.copia = new Date(c.t).toLocaleDateString("es-ES"); } } catch (e2) { /* nada */ }
+      LEGAL.error = e.name === "AbortError" ? "sin respuesta" : e.message;
+    }
+    if (!filas) return;
+    const M = new Map(filas.map((x) => [x.e, x]));
+    const limpio = (otr) => (otr || "").split(";").map((x) => x.trim()).filter((x) => x && !/vigilada|\(CV\)|witherbyi|Catálogo|LESRPE/.test(x));
+    ESP.forEach((sp) => {
+      const x = M.get(sp.c.toLowerCase());
+      sp.cat = x ? x.f : "";
+      sp.otr = [...limpio(sp.otr), ...(x && x.o ? [x.o] : [])].join("; ");
+      sp.p = [sp.cat, sp.otr].filter(Boolean).join("; ");
+    });
+    LEGAL = { ...LEGAL, fuente: origen, filas: filas.length,
+      detalle: origen === "hoja" ? `Hoja «Listados legales Biodiversidad-Chimo» de Google Drive (${filas.length} especies)` : `Última copia guardada de la hoja de Drive (${LEGAL.copia}); no se ha podido leer ahora` };
+  }
+  const legal = () => LEGAL;
   async function cuadrado(sq) {
     if (!INDICE.cuadrados[sq]) return null;
     if (!FICH[sq]) FICH[sq] = fetch(`data/bdb/${sq}.json${V}`).then((r) => r.json());
@@ -167,6 +221,6 @@
     return { celdas: celdas.sort((a, b) => (b.ultima || 0) - (a.ultima || 0)), celdas10, total_1km: c1.length };
   }
 
-  const API = { cargarBase, especies, indice, analizar, buscarEspecie, localizar, registros, cuadriculas, GRUPOS, CAZA, esCaza };
+  const API = { cargarBase, especies, indice, legal, analizar, buscarEspecie, localizar, registros, cuadriculas, GRUPOS, CAZA, esCaza };
   root.Bio = API;
 })(typeof self !== "undefined" ? self : this);

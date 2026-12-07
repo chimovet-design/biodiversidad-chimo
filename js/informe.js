@@ -2,7 +2,7 @@
 (function (root) {
   "use strict";
   const { Bio, Geo, Fuentes, Graficos: G } = root;
-  const VERSION = "1.0.5";
+  const VERSION = "1.1.0";
   const fmt = (x, d = 0) => (x == null ? "–" : Number(x).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d }));
   const pl = (n, uno, varios) => `${fmt(n)} ${n === 1 ? uno : varios}`;
   const lista = (a) => (a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1]);
@@ -117,11 +117,24 @@
       if (caz1.concat(caz10).some((o) => o.c.startsWith("Ammotragus lervia"))) t += " El arruí es una especie exótica invasora, por lo que su caza se plantea como control poblacional y no como aprovechamiento.";
       p.push(t);
     }
-    const prot = A.especies.filter((o) => o.cat);
-    if (prot.length) p.push(`${prot.length === 1 ? "Figura una especie incluida" : `Figuran ${prot.length} especies incluidas`} en catálogos o listados de protección${prot.length === 1 ? ":" : ", entre ellas"} ${lista(prot.slice(0, 6).map(nom))}. Su presencia debe tenerse en cuenta al programar el aprovechamiento y las mejoras.`);
+    const amenazada = (o) => /En peligro|Vulnerable/.test(o.cat || "");
+    const etiq = (o) => (o.cat || "").split(";").map((x) => x.trim()).filter((x) => /En peligro|Vulnerable/.test(x))
+      .map((x) => `${/peligro/.test(x) ? "en peligro de extinción" : "vulnerable"} en el ${/Español/.test(x) ? "Catálogo Español" : "Catálogo Valenciano"}`).join(" y ");
+    const nomAm = (o) => (o.n ? `${o.n.toLowerCase()} (${o.c}; ${etiq(o)})` : `${o.c} (${etiq(o)})`);
+    const prot1 = A.especies.filter((o) => o.cat && !o.solo10), prot10 = A.especies.filter((o) => o.cat && o.solo10);
+    const orden = (a, b) => (/peligro/.test(b.cat) - /peligro/.test(a.cat)) || ((a.k === "Plantae") - (b.k === "Plantae"));
+    const am1 = prot1.filter(amenazada).sort(orden), am10 = prot10.filter(amenazada).sort(orden), resto1 = prot1.filter((o) => !amenazada(o));
+    if (prot1.length) {
+      let t = `En las cuadrículas de 1 km ${prot1.length === 1 ? "consta una especie" : `constan ${prot1.length} especies`} con alguna figura de protección legal.`;
+      if (am1.length) t += ` ${am1.length === 1 ? "Una de ellas está catalogada como amenazada" : `${am1.length} de ellas están catalogadas como amenazadas`}: ${lista(am1.slice(0, 8).map(nomAm))}${am1.length > 8 ? ", entre otras" : ""}.`;
+      if (resto1.length) t += ` ${am1.length ? (resto1.length === 1 ? "La otra figura" : "Las demás figuran") : (resto1.length === 1 ? "Figura" : "Figuran")} en el Listado de Especies Silvestres en Régimen de Protección Especial o en los listados valencianos de especies protegidas${resto1.length > 1 ? `, como ${lista(resto1.slice(0, 5).map(nom))}` : `: ${nom(resto1[0])}`}.`;
+      p.push(t);
+    }
+    if (prot10.length) p.push(`A escala de 10 km se citan además ${prot10.length === 1 ? "una especie protegida" : `${prot10.length} especies protegidas`}${am10.length ? `, entre ellas ${am10.length === 1 ? "una amenazada" : `${am10.length} amenazadas`} (${lista(am10.slice(0, 6).map(nom))}${am10.length > 6 ? ", entre otras" : ""})` : ""}, cuya presencia en el ámbito no puede confirmarse con estas citas.`);
+    if (prot1.length || prot10.length) p.push("La presencia de especies protegidas debe tenerse en cuenta al programar el aprovechamiento, los periodos de actividad y las mejoras de hábitat.");
     const intro = A.especies.filter((o) => o.intro && !o.solo10);
     if (intro.length) p.push(intro.length === 1 ? `Se ha citado una especie introducida o no nativa, ${intro[0].c}.` : `Se han citado ${intro.length} especies introducidas o no nativas, como ${lista(intro.slice(0, 5).map((o) => o.c))}.`);
-    p.push("Conviene recordar que una cita asociada a una cuadrícula que toca el ámbito no acredita por sí sola que la observación se produjera dentro de su perímetro, y que la falta de citas en una cuadrícula refleja muchas veces falta de muestreo y no ausencia de especies.");
+    p.push("Conviene recordar que una cita asociada a una cuadrícula que toca el ámbito no acredita por sí sola que la observación se produjera dentro de su perímetro, y que la falta de citas en una cuadrícula refleja muchas veces falta de muestreo y no ausencia de especies. Además, el Banco de Datos no publica la localización de buena parte de las especies catalogadas como en peligro de extinción o vulnerables en los catálogos valencianos, de modo que su ausencia en este inventario no permite descartar su presencia.");
     return { titulo: "Flora y fauna", parrafos: p };
   }
 
@@ -165,7 +178,7 @@
       metodologia: {
         cuadriculas: "Cuadrículas UTM (ETRS89, husos 30 y 31) calculadas a partir del código de cada cita; se incluyen las que tocan el ámbito, con la fracción de su superficie que cae dentro.",
         especies: "Nombre científico reducido a binomio (o trinomio con subespecie o variedad). Se descartan citas marinas y peces no continentales.",
-        proteccion: "Estado de protección según el diccionario de especies del Generador PTOC; incompleto hasta incorporar los listados oficiales completos.",
+        proteccion: `Estado legal según el Real Decreto 139/2011 (Listado de Especies Silvestres en Régimen de Protección Especial y Catálogo Español de Especies Amenazadas), texto consolidado del BOE con última modificación de 19-10-2026, y la Orden 2/2022 de la Conselleria (Catálogos Valencianos de Especies de Flora y Fauna Amenazadas, flora protegida no catalogada, flora vigilada y fauna protegida). Fuente usada en este informe: ${Bio.legal().detalle}.`,
         cinegeticas: "Lista orientativa de especies cazables en la Comunitat Valenciana; revisar con la orden de vedas vigente.",
       },
     };
