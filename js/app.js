@@ -4,7 +4,7 @@
   const { Fuentes, Geo, Bio, Informe, Graficos: G, UTM } = self;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (x, d = 0) => (x == null ? "–" : Number(x).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d }));
-  let tipo = "coto", actual = null, ocupado = false, espSel = null;
+  let tipo = "coto", actual = null, ocupado = false, espSel = null, busq = null;
 
   let tT;
   function toast(m, malo) { const t = $("#toast"); t.textContent = m; t.style.background = malo ? "#c8313c" : "#103b55"; t.style.opacity = 1; t.style.transform = "none"; clearTimeout(tT); tT = setTimeout(() => { t.style.opacity = 0; t.style.transform = "translateY(8px)"; }, 4200); }
@@ -93,7 +93,7 @@
     const prot = A.especies.filter((o) => o.cat), caz = A.especies.filter((o) => o.caza), intro = A.especies.filter((o) => o.intro && !o.solo10);
     $("#ficha").innerHTML = `
       <div class="cab"><div><h2>${esc(amb.titulo)}</h2><p>${sub}</p></div>
-        <div class="acciones"><button class="btn pri" type="button" id="bJSON">Descargar JSON para el Generador PTOC</button><button class="btn" type="button" id="bCSV">Descargar especies (CSV)</button><button class="btn" type="button" id="bTexto">Copiar texto</button></div></div>
+        <div class="acciones"><button class="btn pri" type="button" id="bJSON">Descargar JSON para el Generador PTOC</button><button class="btn" type="button" id="bCSV">Descargar especies (CSV)</button><button class="btn" type="button" id="bTexto">Copiar texto</button><button class="btn" type="button" id="bPDF">Descargar PDF</button></div></div>
       <div class="kpi">
         <div><span>Especies (1 × 1 km)</span><b>${fmt(R.especies_1km)}</b><span>+ ${fmt(R.especies_solo_10km)} solo a 10 km</span></div>
         <div><span>Flora · fauna</span><b>${fmt(R.flora)} · ${fmt(R.fauna)}</b><span>flora y hongos · fauna</span></div>
@@ -152,9 +152,10 @@
     const clases = [{ min: 2015, color: "#1e7180", label: "Última cita 2015 o después" }, { min: 2000, color: "#4fa3ad", label: "2000-2014" }, { min: 1980, color: "#9fd3d6", label: "1980-1999" }, { min: 1, color: "#e7d3a6", label: "Antes de 1980" }, { min: 0, color: "#cfcfcf", label: "Sin año" }];
     const svg = R.celdas.length ? G.mapa({ titulo: `${e.c}${e.n ? " · " + e.n : ""}`, sub: `Cuadrículas de 1 × 1 km con citas · ${nombre}`, geom, celdas: R.celdas, celdas10: R.celdas10, valor: (c) => c.ultima || 0, clases, leyendaTitulo: "Última cita", etiquetas: false }) : "";
     const tot = R.celdas.reduce((s, c) => s + c.registros, 0);
-    actual = null;
+    actual = null; busq = { e, R, nombre, svg };
     $("#ficha").innerHTML = `
-      <div class="cab"><div><h2><i>${esc(e.c)}</i>${e.n ? ` · ${esc(e.n)}` : ""}</h2><p>${esc(nombre)} · ${esc(e.g)} · ${esc(e.fa || "")}${e.cat ? ` · <b>${esc(e.cat)}</b>` : ""}</p></div></div>
+      <div class="cab"><div><h2><i>${esc(e.c)}</i>${e.n ? ` · ${esc(e.n)}` : ""}</h2><p>${esc(nombre)} · ${esc(e.g)} · ${esc(e.fa || "")}${e.cat ? ` · <b>${esc(e.cat)}</b>` : ""}</p></div>
+        <div class="acciones"><button class="btn" type="button" id="bPDFEsp">Descargar PDF</button></div></div>
       <div class="kpi"><div><span>Cuadrículas 1 km con citas</span><b>${R.celdas.length}</b><span>de ${R.total_1km} del ámbito</span></div>
         <div><span>Registros</span><b>${fmt(tot)}</b><span>a escala 1 km</span></div>
         <div><span>Última cita</span><b>${Math.max(0, ...R.celdas.map((c) => c.ultima || 0)) || "–"}</b><span>primera: ${Math.min(...R.celdas.map((c) => c.primera || 9999)) === 9999 ? "–" : Math.min(...R.celdas.map((c) => c.primera || 9999))}</span></div>
@@ -215,6 +216,14 @@ El JSON tiene "schema": "biodiversidad-cv.report" y ya lo importa la función im
         try { const j = await Informe.json(actual); j.instrucciones_generador_ptoc = INSTR; descargar(`${base(actual)}.json`, JSON.stringify(j), "application/json"); toast("JSON descargado. Súbelo al Generador PTOC."); }
         catch (e) { toast("No se ha podido crear el JSON: " + e.message, true); }
         b.disabled = false; b.textContent = "Descargar JSON para el Generador PTOC"; break;
+      }
+      case "bPDF": case "bPDFEsp": {
+        const txt = b.textContent; b.disabled = true; b.textContent = "Preparando PDF…";
+        try {
+          if (b.id === "bPDF") await PdfBio.informe(actual, Informe.VERSION); else await PdfBio.especie(busq, Informe.VERSION);
+          toast("PDF descargado.");
+        } catch (e) { console.error(e); toast("No se ha podido crear el PDF: " + e.message, true); }
+        b.disabled = false; b.textContent = txt; break;
       }
       case "bCSV": descargar(`${base(actual)}_especies.csv`, csv(actual), "text/csv"); break;
       case "bTexto": case "bTexto2": copiar(actual.texto.parrafos.join("\n\n"), "Texto copiado."); break;

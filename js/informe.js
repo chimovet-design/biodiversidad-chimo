@@ -2,7 +2,7 @@
 (function (root) {
   "use strict";
   const { Bio, Geo, Fuentes, Graficos: G } = root;
-  const VERSION = "1.1.0";
+  const VERSION = "1.2.0";
   const fmt = (x, d = 0) => (x == null ? "–" : Number(x).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d }));
   const pl = (n, uno, varios) => `${fmt(n)} ${n === 1 ? uno : varios}`;
   const lista = (a) => (a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1]);
